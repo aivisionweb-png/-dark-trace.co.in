@@ -30,6 +30,10 @@ function Game(){
  const mount=useRef(null), engine=useRef(null), controls=useRef({forward:0,back:0,left:0,right:0,sprint:false,fire:false,jump:false,lookX:0,lookY:0});
  const [phase,setPhase]=useState('menu'),[health,setHealth]=useState(100),[ammo,setAmmo]=useState(24),[score,setScore]=useState(0),[cores,setCores]=useState(0),[wave,setWave]=useState(1),[muted,setMuted]=useState(true),[hint,setHint]=useState('Find the 5 power cores. Reach the extraction beacon.'),[mobile,setMobile]=useState(false),[paused,setPaused]=useState(false);
  const [mission,setMission]=useState('Collect 5 power cores and reach extraction.');
+ const phaseRef=useRef(phase), pausedRef=useRef(paused), mobileRef=useRef(mobile);
+ useEffect(()=>{phaseRef.current=phase;},[phase]);
+ useEffect(()=>{pausedRef.current=paused;},[paused]);
+ useEffect(()=>{mobileRef.current=mobile;},[mobile]);
  useEffect(()=>{setMobile(('ontouchstart' in window)||navigator.maxTouchPoints>0);},[]);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
@@ -130,7 +134,7 @@ function Game(){
   function frame(){
    if(!engine.current?.alive)return;requestAnimationFrame(frame);
    const dt=Math.min(clock.getDelta(),.045);elapsed+=dt;const t=elapsed;
-   if(phase==='playing'&&!paused&&!gameOver&&!won){
+   if(phaseRef.current==='playing'&&!pausedRef.current&&!gameOver&&!won){
     const moving=movePlayer(dt);updateEnemies(dt,t);updatePickups(dt,t);
     if(controls.current.fire)shoot();
     if(reloadAt>0){reloadAt-=dt;if(reloadAt<=0){ammoNow=24;setAmmo(24);}}
@@ -146,16 +150,16 @@ function Game(){
   const ro=new ResizeObserver(resize);ro.observe(host);
   const keyDown=e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();const c=controls.current;switch(e.code){case'KeyW':case'ArrowUp':c.forward=1;break;case'KeyS':case'ArrowDown':c.back=1;break;case'KeyA':case'ArrowLeft':c.left=1;break;case'KeyD':case'ArrowRight':c.right=1;break;case'ShiftLeft':case'ShiftRight':c.sprint=true;break;case'Space':c.jump=true;break;case'KeyR':reload();break;}}
   const keyUp=e=>{const c=controls.current;switch(e.code){case'KeyW':case'ArrowUp':c.forward=0;break;case'KeyS':case'ArrowDown':c.back=0;break;case'KeyA':case'ArrowLeft':c.left=0;break;case'KeyD':case'ArrowRight':c.right=0;break;case'ShiftLeft':case'ShiftRight':c.sprint=false;break;}}
-  const down=e=>{if(phase==='playing'&&!mobile){controls.current.fire=true;shoot();}};
+  const down=e=>{if(phaseRef.current==='playing'&&!mobileRef.current){controls.current.fire=true;shoot();}};
   const up=()=>{controls.current.fire=false;};
-  const look=e=>{if(phase!=='playing'||mobile)return;if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0024;pitch=clamp(pitch-e.movementY*.0018,-.65,.45);}};
-  const click=()=>{if(phase==='playing'&&!mobile)renderer.domElement.requestPointerLock?.();};
+  const look=e=>{if(phaseRef.current!=='playing'||mobileRef.current)return;if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0024;pitch=clamp(pitch-e.movementY*.0018,-.65,.45);}};
+  const click=()=>{if(phaseRef.current==='playing'&&!mobileRef.current)renderer.domElement.requestPointerLock?.();};
   window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('mousedown',down);window.addEventListener('mouseup',up);window.addEventListener('mousemove',look);renderer.domElement.addEventListener('click',click);
   const touchLookStart=e=>{if(e.target.closest('.touch-ui'))return;const touch=e.touches[0];renderer.domElement.dataset.tx=touch.clientX;renderer.domElement.dataset.ty=touch.clientY;};
-  const touchLookMove=e=>{if(!mobile||phase!=='playing'||!e.touches.length)return;const t=e.touches[0];if(t.clientX<host.clientWidth*.42)return;const px=Number(renderer.domElement.dataset.tx||t.clientX),py=Number(renderer.domElement.dataset.ty||t.clientY);yaw-=(t.clientX-px)*.008;pitch=clamp(pitch-(t.clientY-py)*.006,-.65,.45);renderer.domElement.dataset.tx=t.clientX;renderer.domElement.dataset.ty=t.clientY;};
+  const touchLookMove=e=>{if(!mobileRef.current||phaseRef.current!=='playing'||!e.touches.length)return;const t=e.touches[0];if(t.clientX<host.clientWidth*.42)return;const px=Number(renderer.domElement.dataset.tx||t.clientX),py=Number(renderer.domElement.dataset.ty||t.clientY);yaw-=(t.clientX-px)*.008;pitch=clamp(pitch-(t.clientY-py)*.006,-.65,.45);renderer.domElement.dataset.tx=t.clientX;renderer.domElement.dataset.ty=t.clientY;};
   renderer.domElement.addEventListener('touchstart',touchLookStart,{passive:true});renderer.domElement.addEventListener('touchmove',touchLookMove,{passive:true});
   return ()=>{engine.current={alive:false};ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('mousedown',down);window.removeEventListener('mouseup',up);window.removeEventListener('mousemove',look);renderer.domElement.removeEventListener('click',click);renderer.domElement.removeEventListener('touchstart',touchLookStart);renderer.domElement.removeEventListener('touchmove',touchLookMove);renderer.dispose();if(host.contains(renderer.domElement))host.removeChild(renderer.domElement);};
- },[phase,paused,mobile,wave]);
+ },[mobile]);
  const start=()=>{setHealth(100);setAmmo(24);setScore(0);setCores(0);setHint('Find the 5 power cores. Reach the extraction beacon.');setPhase('playing');setPaused(false);};
  const setMove=(key,value)=>{controls.current[key]=value;};
  const fire=down=>{controls.current.fire=down;if(down)engine.current?.shoot?.();};
