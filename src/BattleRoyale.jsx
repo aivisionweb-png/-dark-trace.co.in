@@ -111,17 +111,21 @@ function AppGame(){
    const behind=v(-Math.sin(yaw)*5.6,2.65+pitch*1.6,Math.cos(yaw)*5.6);const camPos=player.position.clone().add(behind);camera.position.lerp(camPos,1-Math.pow(.001,dt));const look=player.position.clone().add(v(Math.sin(yaw)*.4,1.5+pitch*3,-Math.cos(yaw)*.4));camera.lookAt(look);
    if(c.fire)fire();
    // Bot squads acquire the player, strafe, aim, and fire; they also fight at close range.
-   bots.forEach(b=>{if(!b.alive)return;const dx=player.position.x-b.group.position.x,dz=player.position.z-b.group.position.z,dist=Math.hypot(dx,dz);b.group.rotation.y=Math.atan2(dx,dz);
-    if(dist<48){if(dist>13){b.group.position.x+=dx/dist*dt*2.7;b.group.position.z+=dz/dist*dt*2.7;}else{b.group.position.x+=(-dz/dist)*b.strafe*dt*1.4;b.group.position.z+=(dx/dist)*b.strafe*dt*1.4;}pose(b.model,dist>14,t,false);
-     b.shot+=dt;if(dist<38&&b.shot>1.05){b.shot=0;const chance=clamp(1-dist/48,.18,.7);if(Math.random()<chance)hurt(5);}
-    }else{b.think+=dt;if(b.think>3){b.think=0;b.group.position.x+= (Math.random()-.5)*5;b.group.position.z+=(Math.random()-.5)*5;}}
+   bots.forEach(b=>{if(!b.alive)return;
+    // Pick the nearest living opponent: bots can fight the player or each other.
+    let target={kind:'player',object:player,dist:Infinity};
+    const pd=Math.hypot(player.position.x-b.group.position.x,player.position.z-b.group.position.z);target.dist=pd;
+    bots.forEach(other=>{if(other===b||!other.alive)return;const d=Math.hypot(other.group.position.x-b.group.position.x,other.group.position.z-b.group.position.z);if(d<target.dist){target={kind:'bot',object:other,dist:d};}});
+    const tx=target.object.position.x,tz=target.object.position.z,dx=tx-b.group.position.x,dz=tz-b.group.position.z,dist=target.dist;b.group.rotation.y=Math.atan2(dx,dz);
+    if(dist<52){if(dist>13){b.group.position.x+=dx/dist*dt*2.5;b.group.position.z+=dz/dist*dt*2.5;}else{b.group.position.x+=(-dz/dist)*b.strafe*dt*1.35;b.group.position.z+=(dx/dist)*b.strafe*dt*1.35;}pose(b.model,dist>14,t,false);
+     b.shot+=dt;if(dist<39&&b.shot>1.0){b.shot=0;const chance=clamp(.82-dist/55,.16,.68);if(Math.random()<chance){if(target.kind==='player')hurt(5);else{target.object.hp-=17;if(target.object.hp<=0&&target.object.alive){target.object.alive=false;target.object.group.visible=false;remaining--;setAlive(remaining+1);if(remaining===0){gameEnded=true;setScreen('won');setNoteSafe('WINNER WINNER — LAST SURVIVOR');}}}}}
+    }else{b.think+=dt;if(b.think>3){b.think=0;b.group.position.x+=(Math.random()-.5)*5;b.group.position.z+=(Math.random()-.5)*5;}}
    });
    // Battle-royale storm contracts continuously; outside the circle drains health.
    zoneRadius=Math.max(13,100-t*.32);zoneMesh.scale.set(zoneRadius,zoneRadius,1);zoneFill.scale.set(zoneRadius,zoneRadius,1);setZone(Math.round(zoneRadius));
    const d=Math.hypot(player.position.x,player.position.z);if(d>zoneRadius)hurt(dt*5.5);
    // Collect loot by proximity.
    drops.forEach(drop=>{if(!drop.active)return;drop.group.rotation.y+=dt*.5;if(player.position.distanceTo(v(drop.group.position.x,0,drop.group.position.z))<2.1){drop.active=false;drop.group.visible=false;setLoot(n=>n+1);if(drop.type==='MED'){health=Math.min(100,health+30);setHp(Math.round(health));}else if(drop.type==='AMMO'){reserve+=30;}else{mag=Math.min(30,mag+12);setAmmo(mag);}setNote(drop.type==='MED'?'MEDKIT COLLECTED':drop.type==='AMMO'?'AMMO COLLECTED':'WEAPON CACHE LOOTED');}});
-   if(Math.floor(t)%2===0){setAlive(remaining+1);}
   }
   let raf=0;
   function frame(){raf=requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;if(screenRef.current==='playing'&&!gameEnded)update(dt,elapsed);renderer.render(scene,camera);}
