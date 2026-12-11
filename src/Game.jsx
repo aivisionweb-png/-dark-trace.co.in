@@ -144,7 +144,7 @@ function Game(){
    if(flash>0)flash-=dt;
    renderer.render(scene,camera);
   }
-  engine.current={alive:true,scene,camera,renderer,player,shoot,reload,jump,reset:()=>{},get phase(){return phase;}};
+  engine.current={alive:true,scene,camera,renderer,player,shoot,reload,jump,reset:()=>{gameOver=false;won=false;healthNow=100;ammoNow=24;scoreNow=0;coreCount=0;reloadAt=0;shootAt=0;player.position.set(0,0,5);enemies.forEach((e,i)=>{e.alive=true;e.hp=e.maxHp;e.group.visible=true;e.group.position.set(enemyPositions[i][0],0,enemyPositions[i][1]);scene.add(e.group);});pickups.forEach(p=>{p.active=true;p.group.visible=true;});}};
   frame();
   function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
   const ro=new ResizeObserver(resize);ro.observe(host);
@@ -160,7 +160,7 @@ function Game(){
   renderer.domElement.addEventListener('touchstart',touchLookStart,{passive:true});renderer.domElement.addEventListener('touchmove',touchLookMove,{passive:true});
   return ()=>{engine.current={alive:false};ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('mousedown',down);window.removeEventListener('mouseup',up);window.removeEventListener('mousemove',look);renderer.domElement.removeEventListener('click',click);renderer.domElement.removeEventListener('touchstart',touchLookStart);renderer.domElement.removeEventListener('touchmove',touchLookMove);renderer.dispose();if(host.contains(renderer.domElement))host.removeChild(renderer.domElement);};
  },[mobile]);
- const start=()=>{setHealth(100);setAmmo(24);setScore(0);setCores(0);setHint('Find the 5 power cores. Reach the extraction beacon.');setPhase('playing');setPaused(false);};
+ const start=()=>{engine.current?.reset?.();setHealth(100);setAmmo(24);setScore(0);setCores(0);setHint('Find the 5 power cores. Reach the extraction beacon.');setPhase('playing');setPaused(false);};
  const setMove=(key,value)=>{controls.current[key]=value;};
  const fire=down=>{controls.current.fire=down;if(down)engine.current?.shoot?.();};
  const mobileLook=useRef(null);
