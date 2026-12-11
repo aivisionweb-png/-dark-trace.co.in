@@ -136,9 +136,14 @@ function AppGame(){
   const mouseDown=()=>{if(screenRef.current==='playing'){input.current.fire=true;fire();}};const mouseUp=()=>input.current.fire=false;
   const mouseMove=e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0024;pitch=clamp(pitch-e.movementY*.0018,-.2,.8);}};
   const click=()=>{if(screenRef.current==='playing'&&!isMobile)renderer.domElement.requestPointerLock?.();};
+  let touchLookPoint=null;
+  const touchStart=e=>{if(!isMobile||screenRef.current!=='playing')return;const t=e.changedTouches[0];if(t.clientX>host.clientWidth*.38)touchLookPoint={x:t.clientX,y:t.clientY};};
+  const touchMove=e=>{if(!touchLookPoint||!e.changedTouches.length)return;const t=e.changedTouches[0];yaw-=(t.clientX-touchLookPoint.x)*.008;pitch=clamp(pitch-(t.clientY-touchLookPoint.y)*.006,-.2,.8);touchLookPoint={x:t.clientX,y:t.clientY};};
+  const touchEnd=()=>{touchLookPoint=null;};
+  renderer.domElement.addEventListener('touchstart',touchStart,{passive:true});renderer.domElement.addEventListener('touchmove',touchMove,{passive:true});renderer.domElement.addEventListener('touchend',touchEnd,{passive:true});
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('mousedown',mouseDown);window.addEventListener('mouseup',mouseUp);window.addEventListener('mousemove',mouseMove);renderer.domElement.addEventListener('click',click);
   sim.current={reset,fire,renderer};
-  return ()=>{cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('mousedown',mouseDown);window.removeEventListener('mouseup',mouseUp);window.removeEventListener('mousemove',mouseMove);renderer.domElement.removeEventListener('click',click);renderer.dispose();if(host.contains(renderer.domElement))host.removeChild(renderer.domElement);};
+  return ()=>{cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('mousedown',mouseDown);window.removeEventListener('mouseup',mouseUp);window.removeEventListener('mousemove',mouseMove);renderer.domElement.removeEventListener('click',click);renderer.domElement.removeEventListener('touchstart',touchStart);renderer.domElement.removeEventListener('touchmove',touchMove);renderer.domElement.removeEventListener('touchend',touchEnd);renderer.dispose();if(host.contains(renderer.domElement))host.removeChild(renderer.domElement);};
  },[isMobile]);
  const start=()=>sim.current?.reset();
  const mobileMove=(key,val)=>{input.current[key]=val;};
