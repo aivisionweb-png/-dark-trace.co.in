@@ -80,7 +80,7 @@ function AppGame(){
   const player=new THREE.Group();scene.add(player);const hero=makeSoldier(false);player.add(hero);player.position.set(0,0,8);
   const bots=[];const drops=[];
   const spawnPoints=[[-15,-4],[14,-9],[28,27],[-29,30],[5,48],[-48,-22],[47,-33],[40,4],[-8,-58],[58,38],[-55,42],[4,-30]];
-  for(let i=0;i<12;i++){const bot=new THREE.Group();const model=makeSoldier(true);bot.add(model);bot.position.set(...spawnPoints[i],0);scene.add(bot);bots.push({group:bot,model,hp:100,alive:true,shot:0,think:0,strafe:Math.random()<.5?-1:1});}
+  for(let i=0;i<12;i++){const bot=new THREE.Group();const model=makeSoldier(true);bot.add(model);bot.position.set(spawnPoints[i][0],0,spawnPoints[i][1]);scene.add(bot);bots.push({group:bot,model,hp:100,alive:true,shot:0,think:0,strafe:Math.random()<.5?-1:1});}
   // Loot crates and collectible weapon/ammo/medkit pickups.
   function makeDrop(x,z,type){const g=new THREE.Group();g.position.set(x,.6,z);const color=type==='MED' ? 0x48d58a : type==='AMMO'?0xe7bd54:0x4abbe0;g.add(box([0,0,0],[.8,.8,.8],0,mat(0x554b3b)));g.add(box([0,.43,0],[.86,.08,.86],0,mat(color,.4,.3)));const glow=new THREE.PointLight(color,1.5,5);glow.position.y=1;g.add(glow);scene.add(g);drops.push({group:g,type,active:true});}
   for(let i=0;i<22;i++){const p=spawnPoints[i%spawnPoints.length];makeDrop(p[0]+(Math.random()-.5)*7,p[1]+(Math.random()-.5)*7,['MED','AMMO','AMMO','WEAPON'][i%4]);}
@@ -101,13 +101,12 @@ function AppGame(){
    }
   }
   function hurt(amount){health=Math.max(0,health-amount);setHp(Math.round(health));if(health<=0&&!gameEnded){gameEnded=true;setScreen('dead');}}
-  function animateSoldier(model,moving,t,aim=false){const r=model.userData.rig,amp=moving?Math.sin(t*10)*.62:Math.sin(t*1.6)*.025;r.leg1.rotation.x=amp;r.leg_1?.rotation?.set(0,0,0);r.leg\u002d1; r.leg\u002d1; r.leg\u002d1; r['leg-1'];}
   function pose(model,moving,t,aim){const r=model.userData.rig,sw=moving?Math.sin(t*10)*.58:Math.sin(t*1.7)*.025;r['leg-1'].rotation.x=sw;r['leg1'].rotation.x=-sw;r['shin-1'].rotation.x=Math.max(0,-sw)*.9;r['shin1'].rotation.x=Math.max(0,sw)*.9;r['arm-1'].rotation.x=aim?-.95:-sw*.65-.12;r['arm1'].rotation.x=aim?-.95:sw*.65-.12;r['fore-1'].rotation.x=-.5;r['fore1'].rotation.x=-.5;r.torso.rotation.x=aim?-.08:0;r.head.rotation.x=0;}
   function update(dt,t){
    const c=input.current;const f=(c.f?1:0)-(c.b?1:0),s=(c.r?1:0)-(c.l?1:0),len=Math.hypot(f,s)||1,ff=f/len,ss=s/len;
    const forward=v(Math.sin(yaw),0,-Math.cos(yaw)),right=v(Math.cos(yaw),0,Math.sin(yaw));const speed=c.sprint?8.7:5.2;
    player.position.addScaledVector(forward,ff*speed*dt);player.position.addScaledVector(right,ss*speed*dt);player.position.x=clamp(player.position.x,-98,98);player.position.z=clamp(player.position.z,-98,98);
-   const moving=Math.abs(f)+Math.abs(s)>.01;if(moving)player.rotation.y=yaw+Math.atan2(ss,ff);if(c.jump&&player.position.y<=.01)player.userData.vy=5.4;c.jump=false;if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=15*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0;}}
+   const moving=Math.abs(f)+Math.abs(s)>.01;if(moving)player.rotation.y=yaw+Math.atan2(ss,ff)+Math.PI;else player.rotation.y=yaw+Math.PI;if(c.jump&&player.position.y<=.01)player.userData.vy=5.4;c.jump=false;if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=15*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0;}}
    pose(hero,moving,t,c.fire);
    const behind=v(-Math.sin(yaw)*5.6,2.65+pitch*1.6,Math.cos(yaw)*5.6);const camPos=player.position.clone().add(behind);camera.position.lerp(camPos,1-Math.pow(.001,dt));const look=player.position.clone().add(v(Math.sin(yaw)*.4,1.5+pitch*3,-Math.cos(yaw)*.4));camera.lookAt(look);
    if(c.fire)fire();
