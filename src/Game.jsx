@@ -162,7 +162,7 @@ function Game(){
   const touchLookMove=e=>{if(!mobileRef.current||phaseRef.current!=='playing'||!e.touches.length)return;const t=e.touches[0];if(t.clientX<host.clientWidth*.42)return;const px=Number(renderer.domElement.dataset.tx||t.clientX),py=Number(renderer.domElement.dataset.ty||t.clientY);yaw-=(t.clientX-px)*.008;pitch=clamp(pitch-(t.clientY-py)*.006,-.65,.45);renderer.domElement.dataset.tx=t.clientX;renderer.domElement.dataset.ty=t.clientY;};
   renderer.domElement.addEventListener('touchstart',touchLookStart,{passive:true});renderer.domElement.addEventListener('touchmove',touchLookMove,{passive:true});
   return ()=>{engine.current={alive:false};ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('mousedown',down);window.removeEventListener('mouseup',up);window.removeEventListener('mousemove',look);renderer.domElement.removeEventListener('click',click);renderer.domElement.removeEventListener('touchstart',touchLookStart);renderer.domElement.removeEventListener('touchmove',touchLookMove);renderer.dispose();if(host.contains(renderer.domElement))host.removeChild(renderer.domElement);};
- },[mobile]);
+ },[]);
  const start=()=>{engine.current?.reset?.();setHealth(100);setAmmo(24);setScore(0);setCores(0);setHint('Find the 5 power cores. Reach the extraction beacon.');setPhase('playing');setPaused(false);};
  const setMove=(key,value)=>{controls.current[key]=value;};
  const fire=down=>{controls.current.fire=down;if(down)engine.current?.shoot?.();};
