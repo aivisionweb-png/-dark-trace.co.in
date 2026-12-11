@@ -28,8 +28,8 @@ function makeFallbackPerson(color=0x1b8d91){
 }
 function Game(){
  const mount=useRef(null), engine=useRef(null), controls=useRef({forward:0,back:0,left:0,right:0,sprint:false,fire:false,jump:false,lookX:0,lookY:0});
- const [phase,setPhase]=useState('menu'),[health,setHealth]=useState(100),[ammo,setAmmo]=useState(24),[score,setScore]=useState(0),[cores,setCores]=useState(0),[wave,setWave]=useState(1),[muted,setMuted]=useState(true),[hint,setHint]=useState('Find the 5 power cores. Reach the extraction beacon.'),[mobile,setMobile]=useState(false),[paused,setPaused]=useState(false);
- const [mission,setMission]=useState('Collect 5 power cores and reach extraction.');
+ const [phase,setPhase]=useState('menu'),[health,setHealth]=useState(100),[ammo,setAmmo]=useState(24),[score,setScore]=useState(0),[cores,setCores]=useState(0),[wave,setWave]=useState(1),[muted,setMuted]=useState(true),[hint,setHint]=useState('Recover 5 relay fragments. Reach the abandoned station.'),[mobile,setMobile]=useState(false),[paused,setPaused]=useState(false);
+ const [mission,setMission]=useState('Recover the five relay fragments. Reach the station and send the final transmission.');
  const phaseRef=useRef(phase), pausedRef=useRef(paused), mobileRef=useRef(mobile);
  useEffect(()=>{phaseRef.current=phase;},[phase]);
  useEffect(()=>{pausedRef.current=paused;},[paused]);
@@ -37,14 +37,14 @@ function Game(){
  useEffect(()=>{setMobile(('ontouchstart' in window)||navigator.maxTouchPoints>0);},[]);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
-  const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a9ad);scene.fog=new THREE.Fog(0x91a9ad,42,145);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x778b8b);scene.fog=new THREE.Fog(0x778b8b,58,190);
   const camera=new THREE.PerspectiveCamera(65,host.clientWidth/host.clientHeight,.1,260);
   const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
   const hemi=new THREE.HemisphereLight(0xd9f0ff,0x536047,2.1);scene.add(hemi);
   const sun=new THREE.DirectionalLight(0xffe5bb,3.1);sun.position.set(-28,55,32);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
   const world=new THREE.Group();scene.add(world);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),makeMaterial(0x657d61));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;world.add(ground);
+  const groundCanvas=document.createElement('canvas');groundCanvas.width=groundCanvas.height=512;const groundCtx=groundCanvas.getContext('2d');groundCtx.fillStyle='#596b4e';groundCtx.fillRect(0,0,512,512);for(let i=0;i<18000;i++){const n=Math.random();groundCtx.fillStyle=n>.72?'rgba(31,48,34,.18)':n>.4?'rgba(163,145,103,.10)':'rgba(205,194,151,.055)';const size=1+Math.random()*4;groundCtx.fillRect(Math.random()*512,Math.random()*512,size,size);}const groundTex=new THREE.CanvasTexture(groundCanvas);groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;groundTex.repeat.set(7,7);groundTex.colorSpace=THREE.SRGBColorSpace;const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({map:groundTex,color:0xffffff,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;world.add(ground);
   const grid=new THREE.GridHelper(180,45,0x71896d,0x71896d);grid.position.y=.015;grid.material.transparent=true;grid.material.opacity=.13;world.add(grid);
   const obstacles=[];
   const addBuilding=(x,z,w=8,h=5,d=7,color=0x777e78)=>{
@@ -54,6 +54,12 @@ function Game(){
    obstacles.push({x,z,w,d});return g;
   };
   addBuilding(-17,-15,12,7,9,0x777c75);addBuilding(16,-22,10,6,8,0x8c7a68);addBuilding(28,7,9,8,10,0x777d78);addBuilding(-30,16,11,6,8,0x827d6d);addBuilding(0,31,13,5,9,0x7d8278);addBuilding(-2,-37,9,7,11,0x777e78);
+  // Story landmark: the abandoned relay station, with perimeter fencing, floodlights and antenna masts.
+  const relay=new THREE.Group();relay.position.set(0,0,-43);world.add(relay);box(15,.22,13,0x4a514b,0,0.12,0,relay);box(7,4.8,6,0x555e59,0,2.5,0,relay);box(7.5,.28,6.5,0x29383a,0,5.05,0,relay);box(2.1,2.7,.12,0x263334,0,1.45,3.08,relay);box(.12,1.1,.14,0x9b8255,.78,1.55,3.17,relay);for(let x=-7;x<=7;x+=2){box(.16,1.5,.16,0x424a43,x,.75,7.1,relay);box(.16,1.5,.16,0x424a43,x,.75,-7.1,relay);}for(let z=-5;z<=5;z+=2){box(.16,1.5,.16,0x424a43,7.1,.75,z,relay);box(.16,1.5,.16,0x424a43,-7.1,.75,z,relay);}box(14,.12,.12,0x9b9b86,0,.85,7.1,relay);box(14,.12,.12,0x9b9b86,0,.85,-7.1,relay);box(.12,.12,14,0x9b9b86,7.1,.85,0,relay);box(.12,.12,14,0x9b9b86,-7.1,.85,0,relay);const mast=new THREE.Group();mast.position.set(0,5.2,0);relay.add(mast);const mastPole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,10,8),makeMaterial(0x424b4a));mastPole.position.y=5;mast.add(mastPole);for(let y=2;y<=8;y+=2){const dish=new THREE.Mesh(new THREE.TorusGeometry(1.05,.07,8,24),makeMaterial(0x9aab9d,.5,.45));dish.position.y=y;dish.rotation.x=Math.PI/2;mast.add(dish);}const beaconLamp=new THREE.PointLight(0x68e8c9,28,22);beaconLamp.position.set(0,8,0);relay.add(beaconLamp);
+  // Distant ridgelines frame the playable valley and hide the hard map edge.
+  for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=112+(i%3)*7,h=18+(i%5)*7,rock=new THREE.Mesh(new THREE.ConeGeometry(10+(i%4)*2,h,6),makeMaterial(i%2?0x46534b:0x596354));rock.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);rock.rotation.z=(i%3-1)*.12;world.add(rock);}
+  const pathCurve=new THREE.CatmullRomCurve3([v3(0,.13,9),v3(2,.13,-3),v3(-4,.13,-17),v3(1,.13,-30),v3(0,.13,-43)]);const path=new THREE.Mesh(new THREE.TubeGeometry(pathCurve,48,2.2,8,false),makeMaterial(0x71654d));world.add(path);
+  for(let i=0;i<12;i++){const x=-10+i*1.8,z=8+(i%2)*.4;const post=box(.16,1.35,.16,0x4d554e,x,.67,z,world);if(i%3===0){const lamp=new THREE.PointLight(0xffbd78,3,9);lamp.position.set(x,2,z);world.add(lamp);}}
   // Abandoned road and perimeter barriers.
   box(13,.12,180,0x343d40,0,0.08,0,world);box(180,.12,13,0x343d40,0,.08,0,world);
   for(let i=-80;i<=80;i+=8){box(.22,.035,2.2,0xd5c58e,0,.16,i,world);box(2.2,.035,.22,0xd5c58e,i,.16,0,world);}
@@ -130,7 +136,7 @@ function Game(){
   }
   function updatePickups(dt,t){
    pickups.forEach(p=>{if(!p.active)return;p.group.rotation.y+=dt*.9;p.mesh.rotation.y+=dt*1.5;p.group.position.y=1+Math.sin(t*2+p.group.position.x)*.18;
-    if(player.position.distanceTo(v3(p.group.position.x,0,p.group.position.z))<2.1){p.active=false;p.group.visible=false;coreCount++;setCores(coreCount);scoreNow+=250;setScore(scoreNow);setHint('Power core secured. '+(5-coreCount)+' remaining.');}
+    if(player.position.distanceTo(v3(p.group.position.x,0,p.group.position.z))<2.1){p.active=false;p.group.visible=false;coreCount++;setCores(coreCount);scoreNow+=250;setScore(scoreNow);const transmissions=['MARA: Relay fragment recovered. The evacuation channel is still dead.','MARA: I found the second fragment. Someone shut this station down from inside.','MARA: Third fragment secured. I can hear movement near the ridge.','MARA: Almost there. If this signal gets out, someone will know we survived.','MARA: All fragments recovered. The relay station is our only way home.'];setHint(transmissions[coreCount-1]+' '+(5-coreCount)+' remaining.');}
    });
    if(coreCount>=5&&player.position.distanceTo(extract.position)<4){won=true;setPhase('won');setHint('Extraction complete. You made it out.');}
   }
@@ -163,7 +169,7 @@ function Game(){
   renderer.domElement.addEventListener('touchstart',touchLookStart,{passive:true});renderer.domElement.addEventListener('touchmove',touchLookMove,{passive:true});
   return ()=>{engine.current={alive:false};ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('mousedown',down);window.removeEventListener('mouseup',up);window.removeEventListener('mousemove',look);renderer.domElement.removeEventListener('click',click);renderer.domElement.removeEventListener('touchstart',touchLookStart);renderer.domElement.removeEventListener('touchmove',touchLookMove);renderer.dispose();if(host.contains(renderer.domElement))host.removeChild(renderer.domElement);};
  },[]);
- const start=()=>{engine.current?.reset?.();setHealth(100);setAmmo(24);setScore(0);setCores(0);setHint('Find the 5 power cores. Reach the extraction beacon.');setPhase('playing');setPaused(false);};
+ const start=()=>{engine.current?.reset?.();setHealth(100);setAmmo(24);setScore(0);setCores(0);setHint('Recover 5 relay fragments. Reach the abandoned station.');setPhase('playing');setPaused(false);};
  const setMove=(key,value)=>{controls.current[key]=value;};
  const fire=down=>{controls.current.fire=down;if(down)engine.current?.shoot?.();};
  const mobileLook=useRef(null);
@@ -173,13 +179,13 @@ function Game(){
  return <main className="game-shell">
   <div className="game-stage" ref={mount}>
    <div className="top-hud"><div className="brand"><span className="brand-mark">O</span><div><b>OUTLAND</b><small>LAST SIGNAL</small></div></div><div className="objective"><span>MISSION 01</span><b>{mission}</b></div><div className="top-actions"><button onClick={()=>setMuted(!muted)} aria-label="Toggle sound">{muted?<VolumeX/>:<Volume2/>}</button><button onClick={()=>{if(document.fullscreenElement)document.exitFullscreen?.();else mount.current?.requestFullscreen?.();}} aria-label="Fullscreen"><Maximize2/></button></div></div>
-   <div className="hud-left"><div className="stat"><Heart/><div><small>VITALS</small><b>{health}%</b><div className="bar"><i style={{width:health+'%'}}/></div></div></div><div className="stat"><Shield/><div><small>POWER CORES</small><b>{cores} / 5</b></div></div><div className="stat"><Target/><div><small>ELIMINATIONS</small><b>{Math.floor(score/100)}</b></div></div></div>
+   <div className="hud-left"><div className="stat"><Heart/><div><small>VITALS</small><b>{health}%</b><div className="bar"><i style={{width:health+'%'}}/></div></div></div><div className="stat"><Shield/><div><small>RELAY FRAGMENTS</small><b>{cores} / 5</b></div></div><div className="stat"><Target/><div><small>ELIMINATIONS</small><b>{Math.floor(score/100)}</b></div></div></div>
    <div className="hud-right"><div className="ammo"><span>BLASTER</span><b>{ammo}<small> / 24</small></b><button onClick={()=>engine.current?.reload?.()}>RELOAD <kbd>R</kbd></button></div><div className="wave">ZONE <b>01</b><span> • </span>THREAT <b>ACTIVE</b></div></div>
    <div className="crosshair"><i/><i/><i/><i/><b/></div>
    <div className="mission-toast">{hint}</div>
    <div className="bottom-hud"><div><small>SCORE</small><b>{score.toString().padStart(5,'0')}</b></div><div className="bottom-center"><span>WAVE 01</span><i/></div><div><small>EXTRACTION</small><b>{cores>=5?'UNLOCKED':'LOCKED'}</b></div></div>
    {mobile&&phase==='playing'&&<div className="touch-ui"><div className="joystick" onPointerDown={joystickStart} onPointerMove={joystickMove} onPointerUp={joystickEnd} onPointerCancel={joystickEnd}><span/><small>MOVE</small></div><div className="touch-actions"><button className="fire-btn" onPointerDown={e=>{e.preventDefault();fire(true);}} onPointerUp={()=>fire(false)} onPointerCancel={()=>fire(false)}>FIRE</button><button onPointerDown={()=>{controls.current.jump=true;}}>JUMP</button><button onPointerDown={()=>{controls.current.sprint=true;}} onPointerUp={()=>{controls.current.sprint=false;}}>RUN</button><button onClick={()=>engine.current?.reload?.()}>RELOAD</button></div></div>}
-   {phase==='menu'&&<div className="overlay"><div className="menu-card"><div className="eyebrow"><span/> SINGLE PLAYER SURVIVAL <span/></div><h1>THE WORLD<br/><em>WENT QUIET.</em></h1><p>The evacuation failed. The valley is crawling with hostile life. Secure the power cores and reach the extraction beacon.</p><div className="menu-meta"><span><b>01</b> PLAYER</span><span><b>05</b> POWER CORES</span><span><b>∞</b> THREATS</span></div><button className="primary-cta" onClick={start}><Play fill="currentColor"/> ENTER THE OUTLAND</button><div className="controls-copy"><b>CONTROLS</b><span>WASD MOVE</span><span>SHIFT SPRINT</span><span>SPACE JUMP</span><span>MOUSE AIM / FIRE</span></div></div></div>}
+   {phase==='menu'&&<div className="overlay"><div className="menu-card"><div className="eyebrow"><span/> SINGLE PLAYER SURVIVAL <span/></div><h1>THE WORLD<br/><em>WENT QUIET.</em></h1><p>You are Mara Voss, the last field operative in Sector 9. The evacuation channel went silent after the relay station fell. Recover its five signal fragments, survive what is hunting in the valley, and bring the station back online.</p><div className="menu-meta"><span><b>01</b> PLAYER</span><span><b>05</b> POWER CORES</span><span><b>∞</b> THREATS</span></div><button className="primary-cta" onClick={start}><Play fill="currentColor"/> ENTER THE OUTLAND</button><div className="controls-copy"><b>CONTROLS</b><span>WASD MOVE</span><span>SHIFT SPRINT</span><span>SPACE JUMP</span><span>MOUSE AIM / FIRE</span></div></div></div>}
    {phase==='dead'&&<div className="overlay"><div className="result-card"><div className="eyebrow">SIGNAL LOST</div><h2>YOU DIDN'T<br/><em>MAKE IT OUT.</em></h2><p>Score {score} · Cores {cores}/5</p><button className="primary-cta" onClick={start}><RotateCcw/> TRY AGAIN</button></div></div>}
    {phase==='won'&&<div className="overlay"><div className="result-card"><div className="eyebrow">EXTRACTION SUCCESSFUL</div><h2>YOU ARE<br/><em>STILL ALIVE.</em></h2><p>Score {score} · All power cores secured.</p><button className="primary-cta" onClick={start}><RotateCcw/> PLAY AGAIN</button></div></div>}
    {paused&&phase==='playing'&&<div className="overlay"><div className="result-card"><div className="eyebrow">PAUSED</div><h2>TAKE A<br/><em>BREATHER.</em></h2><button className="primary-cta" onClick={()=>setPaused(false)}><Play/> RESUME</button></div></div>}
