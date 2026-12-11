@@ -87,7 +87,19 @@ function Game(){
   load(ASSETS.barricade,obj=>{[[-8,13],[9,16],[20,-4],[-22,2]].forEach((p,i)=>{const b=obj.clone(true);b.position.set(p[0],0,p[1]);b.rotation.y=i*.7;b.scale.setScalar(1.5);world.add(b);});});
   const player=new THREE.Group();player.position.set(0,0,5);scene.add(player);
   const fallback=makeFallbackPerson();player.add(fallback);
-  load(ASSETS.hero,obj=>{if(!engine.current?.alive)return;fallback.visible=false;obj.scale.setScalar(1.45);obj.position.y=0;player.add(obj);heroModel=obj;});
+  load(ASSETS.hero,obj=>{if(!engine.current?.alive)return;
+   // Normalize the downloaded character so it cannot load tiny, buried, or off-centre.
+   const bounds=new THREE.Box3().setFromObject(obj);const size=bounds.getSize(new THREE.Vector3());
+   const targetHeight=1.95;const fitScale=size.y>0?targetHeight/size.y:1;
+   obj.scale.setScalar(fitScale);
+   const fittedBounds=new THREE.Box3().setFromObject(obj);
+   const center=fittedBounds.getCenter(new THREE.Vector3());
+   obj.position.set(-center.x,-fittedBounds.min.y,-center.z);
+   // The asset's authored forward axis points opposite the game's -Z travel direction.
+   obj.rotation.y=Math.PI;
+   obj.traverse(n=>{if(n.isMesh){n.visible=true;n.frustumCulled=false;n.castShadow=true;}});
+   fallback.visible=false;player.add(obj);heroModel=obj;
+  },()=>{fallback.visible=true;});
   load(ASSETS.weapon,obj=>{if(!engine.current?.alive)return;obj.scale.setScalar(.45);obj.position.set(.42,1.1,-.35);player.add(obj);weaponModel=obj;});
   const enemies=[];const enemyPositions=[[-12,-8],[12,-12],[24,18],[-26,25],[5,39],[-39,-18],[38,-34]];
   function spawnEnemy(pos){
@@ -125,15 +137,21 @@ function Game(){
    const c=controls.current;let f=(c.forward?1:0)-(c.back?1:0),s=(c.right?1:0)-(c.left?1:0);
    const len=Math.hypot(f,s)||1;f/=len;s/=len;
    const speed=c.sprint?10:6.2;
-   const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;
-   const dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed*dt;
+   const forwardX=Math.sin(yaw),forwardZ=-Math.cos(yaw);
+   const rightX=Math.cos(yaw),rightZ=Math.sin(yaw);
+   const dx=(forwardX*f+rightX*s)*speed*dt;
+   const dz=(forwardZ*f+rightZ*s)*speed*dt;
    const nx=clamp(player.position.x+dx,-76,76),nz=clamp(player.position.z+dz,-76,76);
    let blocked=false;for(const o of obstacles){if(Math.abs(nx-o.x)<o.w/2+.7&&Math.abs(nz-o.z)<o.d/2+.7){blocked=true;break;}}
    if(!blocked){player.position.x=nx;player.position.z=nz;}
-   const moving=Math.abs(f)+Math.abs(s)>.01;if(moving)player.rotation.y=yaw+(s?Math.atan2(s,f):0);
+   const moving=Math.abs(f)+Math.abs(s)>.01;if(moving)player.rotation.y=yaw+Math.atan2(s,f);
    if(player.userData.vy!==undefined){player.position.y+=player.userData.vy*dt;player.userData.vy-=17*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0;}}
-   const desired=v3(player.position.x+Math.sin(yaw)*8,player.position.y+5.3,player.position.z+Math.cos(yaw)*8);
-   camera.position.lerp(desired,1-Math.pow(.001,dt));const look=v3(player.position.x-Math.sin(yaw)*1.1,player.position.y+1.45,player.position.z-Math.cos(yaw)*1.1);look.y+=pitch*3;camera.lookAt(look);
+   // Build movement and camera from one shared forward vector: W always travels where the camera faces.
+   const forward=v3(Math.sin(yaw),0,-Math.cos(yaw));
+   const desired=player.position.clone().addScaledVector(forward,-5.8);desired.y=player.position.y+2.85;
+   camera.position.lerp(desired,1-Math.pow(.001,dt));
+   const look=player.position.clone().addScaledVector(forward,1.35);look.y=player.position.y+1.25+pitch*2.2;
+   camera.lookAt(look);
    return moving;
   }
   function updateEnemies(dt,t){
