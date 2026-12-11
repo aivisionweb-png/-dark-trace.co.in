@@ -81,7 +81,7 @@ function Game(){
   // Scenic props and cover.
   for(let i=0;i<15;i++){const x=(Math.random()-.5)*90,z=(Math.random()-.5)*90;if(Math.abs(x)<10&&Math.abs(z)<10)continue;box(2.2,1.1,1.1,0x6a665c,x,.55,z,world);}
   const loader=new GLTFLoader();let heroModel=null,enemyModel=null,weaponModel=null;
-  const load=(url,cb)=>loader.load(url,g=>{const obj=g.scene;obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});cb(obj);},undefined,()=>{});
+  const load=(url,cb,onError=()=>{})=>loader.load(url,g=>{const obj=g.scene;obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});cb(obj);},undefined,onError);
   load(ASSETS.tree,obj=>{[[-43,-32],[-48,8],[42,35],[49,-9],[7,48],[-8,-51],[55,22],[-55,-22]].forEach((p,i)=>{const tree=obj.clone(true);tree.position.set(p[0],0,p[1]);tree.scale.setScalar(2.4+(i%3)*.35);world.add(tree);});});
   load(ASSETS.tent,obj=>{const tent=obj.clone(true);tent.position.set(-10,0,22);tent.scale.setScalar(1.8);world.add(tent);});
   load(ASSETS.barricade,obj=>{[[-8,13],[9,16],[20,-4],[-22,2]].forEach((p,i)=>{const b=obj.clone(true);b.position.set(p[0],0,p[1]);b.rotation.y=i*.7;b.scale.setScalar(1.5);world.add(b);});});
