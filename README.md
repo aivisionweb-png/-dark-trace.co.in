@@ -1,28 +1,23 @@
-# OUTLAND — Last Signal
+# OUTLAND — Battle Royale
 
-A third-person, story-led 3D survival shooter prototype for desktop and mobile browsers. No account, login, or signup.
+A browser-based, third-person, single-player battle-royale prototype. Fight AI-controlled rival survivors; no login or backend is required.
 
-## Chapter 01 — The Dead Frequency
-
-You play as Mara Voss, the last field operative in Sector 9. The evacuation channel went silent after the relay station fell. Recover five signal fragments, survive the hostile valley, reach the abandoned relay station, and send an emergency transmission.
-
-### Current playable loop
-- Start the story briefing.
-- Explore the valley and recover five signal fragments.
-- Survive hostile creatures and manage health and ammunition.
-- Reach the relay yard after collecting all fragments to complete the emergency transmission.
+## Match loop
+- Deploy into Sector 09 with 12 AI rivals (13 combatants including the player).
+- Explore the valley and collect medkits, ammunition and weapon-cache supplies.
+- AI rivals pursue, strafe, aim and shoot; rival bots can also fight one another.
+- The safe zone contracts over time. Staying outside it drains health.
+- Eliminate the remaining rivals to win the match.
 
 ## Controls
-- Desktop: WASD / arrow keys to move, mouse to aim and fire, Shift to sprint, Space to jump, R to reload.
-- Mobile: left virtual joystick to move; drag the right side of the screen to look; on-screen Fire, Jump, Run and Reload controls.
+- Desktop: WASD / arrow keys move, mouse to look and aim, left click to fire, Shift to sprint, Space to jump, R to reload.
+- Mobile: left joystick to move, drag the right side of the game view to look, and use on-screen Fire / Run / Jump buttons.
 
 ## Stack
 - React + Vite
-- Three.js + GLTFLoader
-- Responsive touch controls and keyboard/mouse input
-
-## Free 3D assets
-The game loads CC0 models from the public [Shooter Asset Library](https://github.com/Touhid-HZ/shooter-asset-library), sourced from Kenney and Quaternius. Character, enemy, weapon and environment GLB files are loaded from its raw GitHub URLs. See that library's LICENSE and attribution notes for the source asset packs.
+- Three.js
+- Procedurally modelled articulated soldier with visible face, tactical clothing, backpack and rifle.
+- Procedural animation for idle and locomotion; AI opponents and safe-zone simulation.
 
 ## Run locally
 ```bash
@@ -31,9 +26,5 @@ npm run dev
 npm run build
 ```
 
-## Current scope and known limitations
-- This is an early single-player story chapter, not a finished commercial game.
-- The story mission currently uses a fragment-collection objective and a relay-yard finale.
-- Enemy behaviour, character animation, weapon variety, sound, save/progression, boss encounters and deeper mission scripting remain future development work.
-- No backend, multiplayer, login or online accounts are required.
-- External GLB assets require an internet connection on first load.
+## Prototype scope
+This is an offline solo battle-royale prototype against bots, not online multiplayer. Character geometry and animation are procedural; this is not a motion-captured AAA character. The match systems are a foundation for further work including better weapon variety, cover-aware AI, sound, hit reactions, animation blending, map streaming, networking and matchmaking.
