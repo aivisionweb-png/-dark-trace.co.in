@@ -1,4 +1,4 @@
 import React from 'react';
-import Game from './Game.jsx';
+import AppGame from './BattleRoyale.jsx';
 import './styles.css';
-export default function App(){ return <Game />; }
+export default function App(){ return <AppGame />; }
